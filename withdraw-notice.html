@@ -1,0 +1,192 @@
+
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BD Earn $ - Withdraw Notice</title>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:#080808;
+  color:#fff;
+  font-family:Arial,sans-serif;
+  padding:20px;
+}
+.container{
+  max-width:450px;
+  margin:45px auto;
+  background:#151515;
+  border:1px solid #b99535;
+  border-radius:18px;
+  padding:22px;
+  box-shadow:0 0 20px #b9953520;
+}
+h2{
+  text-align:center;
+  color:#e7bd50;
+  margin-top:5px;
+}
+.subtitle{
+  text-align:center;
+  color:#aaa;
+  font-size:13px;
+  margin-bottom:25px;
+}
+input,textarea{
+  width:100%;
+  padding:14px;
+  margin:9px 0;
+  border:1px solid #555;
+  border-radius:10px;
+  background:#222;
+  color:white;
+  font-size:15px;
+  outline:none;
+}
+textarea{
+  min-height:140px;
+  resize:vertical;
+}
+button{
+  width:100%;
+  padding:14px;
+  margin-top:12px;
+  border:0;
+  border-radius:10px;
+  background:linear-gradient(90deg,#b68b25,#f5d778);
+  color:#111;
+  font-size:16px;
+  font-weight:bold;
+  cursor:pointer;
+}
+.hidden{display:none}
+.notice-box{
+  background:#222;
+  border-left:4px solid #e7bd50;
+  padding:15px;
+  border-radius:10px;
+  margin-top:15px;
+  line-height:1.7;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+}
+.status{
+  text-align:center;
+  color:#aaa;
+  font-size:13px;
+  margin-top:12px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+  <div id="loginBox">
+    <h2>🔐 ADMIN ACCESS</h2>
+    <p class="subtitle">Withdraw Notice Management</p>
+
+    <input type="password" id="password"
+    placeholder="Enter Admin Password">
+
+    <button onclick="login()">UNLOCK PANEL</button>
+    <p class="status" id="loginStatus"></p>
+  </div>
+
+  <div id="adminPanel" class="hidden">
+    <h2>📢 WITHDRAW NOTICE</h2>
+    <p class="subtitle">এখান থেকে উইথড্র নোটিস পরিবর্তন করুন</p>
+
+    <textarea id="noticeText"
+    placeholder="এখানে আপনার নোটিস লিখুন..."></textarea>
+
+    <button onclick="saveNotice()">SAVE NOTICE</button>
+
+    <div class="notice-box">
+      <b style="color:#e7bd50">বর্তমান নোটিস:</b>
+      <div id="currentNotice">নোটিস লোড হচ্ছে...</div>
+    </div>
+
+    <button onclick="logout()" style="background:#333;color:white">
+      LOG OUT
+    </button>
+
+    <p class="status" id="saveStatus"></p>
+  </div>
+
+</div>
+
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyCq3xU8Bz8reBRwaVPYtPxnFvV6TpGhDrU",
+  authDomain: "bd-earn-money-501df.firebaseapp.com",
+  databaseURL: "https://bd-earn-money-501df-default-rtdb.firebaseio.com",
+  projectId: "bd-earn-money-501df",
+  storageBucket: "bd-earn-money-501df.firebasestorage.app",
+  messagingSenderId: "447329867803",
+  appId: "1:447329867803:web:07f51dfbc8066755e380be"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+const ADMIN_PASSWORD = "W1234";
+
+function login(){
+  const pass = document.getElementById("password").value;
+
+  if(pass === ADMIN_PASSWORD){
+    document.getElementById("loginBox").classList.add("hidden");
+    document.getElementById("adminPanel").classList.remove("hidden");
+    loadNotice();
+  }else{
+    document.getElementById("loginStatus").innerText =
+      "❌ ভুল পাসওয়ার্ড!";
+  }
+}
+
+function loadNotice(){
+  db.ref("settings/withdrawNotice").on("value", function(snapshot){
+    const notice = snapshot.val() || "এখনো কোনো নোটিস প্রকাশ করা হয়নি।";
+
+    document.getElementById("currentNotice").textContent = notice;
+    document.getElementById("noticeText").value =
+      snapshot.val() || "";
+  });
+}
+
+function saveNotice(){
+  const notice = document.getElementById("noticeText").value.trim();
+
+  if(!notice){
+    alert("আগে নোটিস লিখুন!");
+    return;
+  }
+
+  db.ref("settings/withdrawNotice").set(notice)
+  .then(function(){
+    document.getElementById("saveStatus").innerText =
+      "✅ নোটিস সফলভাবে সেভ হয়েছে!";
+  })
+  .catch(function(error){
+    document.getElementById("saveStatus").innerText =
+      "❌ সেভ হয়নি: " + error.message;
+  });
+}
+
+function logout(){
+  document.getElementById("adminPanel").classList.add("hidden");
+  document.getElementById("loginBox").classList.remove("hidden");
+  document.getElementById("password").value = "";
+}
+</script>
+
+</body>
+</html>

@@ -1,0 +1,155 @@
+
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#090909">
+<title>BD Earn $</title>
+
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
+body{background:#090909;color:#fff;min-height:100vh}
+:root{--gold:#f5c542}
+.loading{
+position:fixed;inset:0;background:#090909;
+display:flex;flex-direction:column;
+justify-content:center;align-items:center;z-index:999
+}
+.loading-logo{font-size:32px;font-weight:900;color:var(--gold);margin-bottom:20px}
+.loader{
+width:35px;height:35px;border:3px solid #333;
+border-top:3px solid var(--gold);border-radius:50%;
+animation:spin 1s linear infinite
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+.join-screen{
+position:fixed;inset:0;background:#090909;
+display:none;align-items:center;justify-content:center;
+padding:22px;z-index:100
+}
+.join-screen.show{display:flex}
+.join-box{
+width:100%;max-width:380px;
+background:linear-gradient(145deg,#211c10,#151515);
+border:1px solid #72591d;border-radius:22px;
+padding:30px 22px;text-align:center
+}
+.join-icon{
+width:85px;height:85px;background:#302611;
+border:1px solid #80621d;border-radius:50%;
+display:flex;align-items:center;justify-content:center;
+font-size:40px;margin:0 auto 22px
+}
+.join-box h2{color:var(--gold);font-size:24px;margin-bottom:13px}
+.join-box p{color:#bbb;font-size:14px;line-height:1.8}
+.join-btn,.verify-btn{
+width:100%;padding:15px;border-radius:11px;
+font-weight:bold;font-size:15px;margin-top:20px;cursor:pointer
+}
+.join-btn{border:none;background:var(--gold);color:#111}
+.verify-btn{
+padding:14px;border:1px solid #66521f;
+background:#211d13;color:var(--gold);margin-top:12px
+}
+.join-message{color:#ffcf55;font-size:13px;margin-top:15px;line-height:1.6}
+#homeFrame{width:100%;height:100vh;border:none;display:none;background:#090909}
+.hidden{display:none!important}
+</style>
+</head>
+
+<body>
+
+<div class="loading" id="loadingScreen">
+  <div class="loading-logo">BD Earn $</div>
+  <div class="loader"></div>
+</div>
+
+<div class="join-screen" id="joinScreen">
+  <div class="join-box">
+    <div class="join-icon">📢</div>
+    <h2>Welcome to BD Earn $</h2>
+    <p>
+      আমাদের অ্যাপ ব্যবহার করার আগে
+      অফিসিয়াল Telegram Channel-এ Join করুন।
+      <br><br>
+      Channel Join করার পর Verify বাটনে
+      ক্লিক করে অ্যাপে প্রবেশ করুন।
+    </p>
+
+    <button class="join-btn" id="joinButton">
+      JOIN TELEGRAM CHANNEL
+    </button>
+
+    <button class="verify-btn" id="verifyButton">
+      VERIFY MEMBERSHIP
+    </button>
+
+    <div class="join-message" id="joinMessage"></div>
+  </div>
+</div>
+
+<iframe id="homeFrame" src="about:blank" title="BD Earn Home"></iframe>
+
+<script>
+const telegram = window.Telegram?.WebApp;
+
+if(telegram){
+  telegram.ready();
+  telegram.expand();
+}
+
+const CHANNEL_URL = "https://t.me/BD_Earn_Money_Official";
+
+const loadingScreen = document.getElementById("loadingScreen");
+const joinScreen = document.getElementById("joinScreen");
+const homeFrame = document.getElementById("homeFrame");
+const joinMessage = document.getElementById("joinMessage");
+
+document.getElementById("joinButton").addEventListener("click",function(){
+  if(telegram){
+    telegram.openTelegramLink(CHANNEL_URL);
+  }else{
+    window.open(CHANNEL_URL,"_blank");
+  }
+});
+
+document.getElementById("verifyButton").addEventListener("click",function(){
+  joinMessage.textContent = "অ্যাপ খোলা হচ্ছে...";
+
+  openHome();
+});
+
+function openHome(){
+  joinScreen.classList.remove("show");
+  loadingScreen.classList.remove("hidden");
+
+  homeFrame.onload = function(){
+    homeFrame.style.display = "block";
+    loadingScreen.classList.add("hidden");
+  };
+
+  homeFrame.onerror = function(){
+    loadingScreen.classList.add("hidden");
+    joinScreen.classList.add("show");
+    joinMessage.textContent = "Home page লোড হয়নি। home.html ফাইলটি পরীক্ষা করুন।";
+  };
+
+  homeFrame.src = "home.html";
+}
+
+function openJoin(){
+  loadingScreen.classList.add("hidden");
+  homeFrame.style.display = "none";
+  joinScreen.classList.add("show");
+}
+
+window.addEventListener("load",function(){
+  setTimeout(openJoin,500);
+});
+</script>
+
+</body>
+</html>

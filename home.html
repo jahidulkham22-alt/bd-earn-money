@@ -1,0 +1,444 @@
+
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BD Earn $</title>
+
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="https://libtl.com/sdk.js" data-zone="12479100" data-sdk="show_12479100"></script>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+ background:#090909;color:#fff;
+ font-family:Arial,sans-serif;
+ padding-bottom:85px;
+}
+header{
+ padding:17px 12px;
+ display:flex;justify-content:space-between;
+ align-items:center;gap:8px;
+ background:#111;
+ border-bottom:1px solid #b99436;
+}
+.logo{font-size:21px;font-weight:bold;color:#e9c45d}
+.small{font-size:11px;color:#aaa;margin-top:5px}
+.header-buttons{display:flex;gap:6px}
+.admin{
+ font-size:9px;color:#eac65e;
+ background:#181818;border:1px solid #6e5724;
+ padding:9px 8px;border-radius:20px;
+}
+.container{padding:15px}
+.card{
+ background:#151515;border:1px solid #292929;
+ border-radius:15px;padding:17px;margin-bottom:15px;
+}
+.gold{color:#eac65e}
+.balance{font-size:30px;font-weight:bold;margin:12px 0}
+.grid{
+ display:grid;grid-template-columns:1fr 1fr;
+ gap:12px;margin-bottom:15px;
+}
+.stat{
+ background:#171717;border:1px solid #292929;
+ padding:15px;border-radius:13px;
+}
+.stat strong{display:block;font-size:20px;margin-top:8px}
+.section{display:none}
+.section.active{display:block}
+h3{margin-bottom:14px;color:#eac65e}
+button{border:0;border-radius:10px;padding:12px 15px;font-weight:bold;cursor:pointer}
+.primary{
+ background:linear-gradient(135deg,#f5d77b,#b58a29);
+ color:#171000;width:100%;
+}
+.secondary{background:#252525;color:white;border:1px solid #444}
+input,select{
+ width:100%;padding:13px;margin:8px 0 14px;
+ border-radius:9px;border:1px solid #444;
+ background:#101010;color:white;outline:none;
+}
+.progress{background:#333;height:9px;border-radius:10px;overflow:hidden;margin:12px 0}
+.progress div{background:#eac65e;height:100%;width:0%}
+.nav{
+ position:fixed;bottom:0;left:0;right:0;
+ background:#111;border-top:1px solid #333;
+ display:flex;justify-content:space-around;padding:12px 2px;
+}
+.nav button{background:none;color:#aaa;font-size:11px;padding:5px}
+.nav button.active{color:#eac65e}
+.item{background:#202020;padding:13px;border-radius:10px;margin:9px 0}
+.muted{color:#999;font-size:12px}
+.notice{
+ background:#332b16;color:#f5d77b;
+ padding:12px;border-radius:10px;
+ margin-bottom:15px;font-size:13px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+ <div>
+  <div class="logo">BD EARN $</div>
+  <div class="small">Earn • Watch • Withdraw</div>
+ </div>
+
+ <div class="header-buttons">
+  <button class="admin" id="noticeBtn">NOTICE</button>
+  <button class="admin" id="adminBtn">ADMIN</button>
+ </div>
+</header>
+
+<div class="container">
+
+<!-- DASHBOARD -->
+<div id="dashboard" class="section active">
+
+ <div class="card">
+  <div class="gold">TOTAL BALANCE</div>
+  <div class="balance">৳<span id="balance">0.00</span></div>
+  <div class="muted">আপনার বর্তমান ব্যালেন্স</div>
+ </div>
+
+ <div class="grid">
+  <div class="stat">
+   <span class="muted">আজকের বিজ্ঞাপন</span>
+   <strong><span id="adsCount">0</span>/50</strong>
+  </div>
+  <div class="stat">
+   <span class="muted">মোট আয়</span>
+   <strong class="gold">৳<span id="totalEarn">0.00</span></strong>
+  </div>
+  <div class="stat">
+   <span class="muted">Referral</span>
+   <strong id="refCount">0</strong>
+  </div>
+  <div class="stat">
+   <span class="muted">Account</span>
+   <strong class="gold">Active</strong>
+  </div>
+ </div>
+
+ <div class="card">
+  <h3>Daily Ads Progress</h3>
+  <div class="progress"><div id="progressBar"></div></div>
+  <div class="muted"><span id="progressText">0</span>% Completed</div>
+  <br>
+  <button class="primary" onclick="showSection('ads')">WATCH ADS</button>
+ </div>
+
+ <div class="card">
+  <h3>Quick Actions</h3>
+  <div class="grid">
+   <button class="secondary" onclick="showSection('wallet')">Wallet</button>
+   <button class="secondary" onclick="showSection('referral')">Referral</button>
+   <button class="secondary" onclick="showSection('profile')">Profile</button>
+   <button class="secondary" onclick="showSection('history')">Withdraw History</button>
+  </div>
+ </div>
+</div>
+
+<!-- ADS -->
+<div id="ads" class="section">
+ <div class="card">
+  <h3>Watch Advertisements</h3>
+  <div class="balance">৳0.20</div>
+  <p class="muted">প্রতি বৈধ বিজ্ঞাপনের নির্ধারিত রিওয়ার্ড</p>
+  <br>
+  <div class="item">আজকের বিজ্ঞাপন: <b><span id="adsCount2">0</span>/50</b></div>
+  <div class="progress"><div id="progressBar2"></div></div>
+  <button class="primary" onclick="watchAd()">WATCH AD NOW</button>
+  <p class="muted" style="margin-top:12px">
+   বিজ্ঞাপনের রিওয়ার্ড সার্ভার থেকে যাচাই না হওয়া পর্যন্ত ব্যালেন্সে যোগ হবে না।
+  </p>
+ </div>
+</div>
+
+<!-- WALLET -->
+<div id="wallet" class="section">
+ <div class="card">
+  <h3>My Wallet</h3>
+  <div class="balance">৳<span id="walletBalance">0.00</span></div>
+  <p class="muted">Available Balance</p>
+ </div>
+
+ <div class="card">
+  <h3>Withdraw Request</h3>
+
+  <label>Payment Method</label>
+  <select id="method">
+   <option value="bKash">bKash</option>
+   <option value="Nagad">Nagad</option>
+  </select>
+
+  <label>Account Number</label>
+  <input id="phone" type="tel" placeholder="01XXXXXXXXX">
+
+  <label>Amount (৳)</label>
+  <input id="amount" type="number" placeholder="Enter amount">
+
+  <button class="primary" onclick="withdraw()">SUBMIT WITHDRAW</button>
+
+  <p class="muted" style="margin-top:12px">
+   bKash Minimum: ৳200<br>
+   Nagad Minimum: ৳100
+  </p>
+ </div>
+
+ <div class="card">
+  <h3>Withdraw History</h3>
+  <button class="secondary" onclick="showSection('history')">VIEW HISTORY</button>
+ </div>
+</div>
+
+<!-- WITHDRAW HISTORY -->
+<div id="history" class="section">
+ <div class="card">
+  <h3>Withdraw History</h3>
+  <div id="historyList">
+   <p class="muted">এখনো কোনো Withdraw History নেই।</p>
+  </div>
+ </div>
+</div>
+
+<!-- REFERRAL -->
+<div id="referral" class="section">
+ <div class="card">
+  <h3>Referral Program</h3>
+  <div class="balance" id="refCount2">0</div>
+  <p class="muted">Total Referrals</p>
+  <br>
+  <input id="refLink" readonly value="Referral link loading...">
+  <button class="primary" onclick="copyReferral()">COPY REFERRAL LINK</button>
+ </div>
+</div>
+
+<!-- PROFILE -->
+<div id="profile" class="section">
+ <div class="card">
+  <h3>My Profile</h3>
+  <div class="item">Name: <b id="userName">Guest User</b></div>
+  <div class="item">Telegram ID: <b id="userId">Not Available</b></div>
+  <div class="item">Status: <b class="gold">Active</b></div>
+ </div>
+</div>
+
+</div>
+
+<!-- NAVIGATION -->
+<nav class="nav">
+ <button class="active" onclick="showSection('dashboard',this)">⌂<br>Home</button>
+ <button onclick="showSection('ads',this)">▶<br>Ads</button>
+ <button onclick="showSection('wallet',this)">৳<br>Wallet</button>
+ <button onclick="showSection('referral',this)">♧<br>Invite</button>
+ <button onclick="showSection('profile',this)">●<br>Profile</button>
+</nav>
+
+<script>
+// FIREBASE CONFIG
+const firebaseConfig = {
+ apiKey: "AIzaSyCq3xU8Bz8reBRwaVPYtPxnFvV6TpGhDrU",
+ authDomain: "bd-earn-money-501df.firebaseapp.com",
+ databaseURL: "https://bd-earn-money-501df-default-rtdb.firebaseio.com",
+ projectId: "bd-earn-money-501df",
+ storageBucket: "bd-earn-money-501df.firebasestorage.app",
+ messagingSenderId: "447329867803",
+ appId: "1:447329867803:web:07f51dfbc8066755e380be"
+};
+
+firebase.initializeApp(firebaseConfig);
+
+const auth = firebase.auth();
+const db = firebase.database();
+
+const tg = window.Telegram?.WebApp;
+tg?.ready();
+tg?.expand();
+
+let user = tg?.initDataUnsafe?.user || null;
+let uid = null;
+
+if(user){
+ document.getElementById("userName").textContent=user.first_name||"Telegram User";
+ document.getElementById("userId").textContent=user.id;
+}
+
+// PAGE NAVIGATION
+function showSection(id,btn){
+ document.querySelectorAll(".section").forEach(s=>s.classList.remove("active"));
+ document.getElementById(id).classList.add("active");
+
+ document.querySelectorAll(".nav button").forEach(b=>b.classList.remove("active"));
+ if(btn) btn.classList.add("active");
+}
+
+// ADMIN: 5 CLICKS
+let adminClicks=0;
+let adminTimer;
+
+document.getElementById("adminBtn").addEventListener("click",()=>{
+ adminClicks++;
+ clearTimeout(adminTimer);
+
+ adminTimer=setTimeout(()=>adminClicks=0,3000);
+
+ if(adminClicks>=5){
+  adminClicks=0;
+  window.location.href="admin.html";
+ }
+});
+
+// WITHDRAW NOTICE: 5 CLICKS
+let noticeClicks=0;
+let noticeTimer;
+
+document.getElementById("noticeBtn").addEventListener("click",()=>{
+ noticeClicks++;
+ clearTimeout(noticeTimer);
+
+ noticeTimer=setTimeout(()=>noticeClicks=0,3000);
+
+ if(noticeClicks>=5){
+  noticeClicks=0;
+  window.location.href="withdraw-notice.html";
+ }
+});
+
+// USER DATA
+let currentData={
+ balance:0,
+ totalEarn:0,
+ adsToday:0,
+ referrals:0
+};
+
+function updateUI(data){
+ document.getElementById("balance").textContent=(data.balance||0).toFixed(2);
+ document.getElementById("walletBalance").textContent=(data.balance||0).toFixed(2);
+ document.getElementById("totalEarn").textContent=(data.totalEarn||0).toFixed(2);
+
+ document.getElementById("adsCount").textContent=data.adsToday||0;
+ document.getElementById("adsCount2").textContent=data.adsToday||0;
+
+ document.getElementById("refCount").textContent=data.referrals||0;
+ document.getElementById("refCount2").textContent=data.referrals||0;
+
+ let percent=Math.min(100,((data.adsToday||0)/50)*100);
+
+ document.getElementById("progressBar").style.width=percent+"%";
+ document.getElementById("progressBar2").style.width=percent+"%";
+ document.getElementById("progressText").textContent=percent;
+}
+
+function startUserData(){
+ const ref=db.ref("users/"+uid);
+
+ ref.once("value").then(snap=>{
+  if(!snap.exists()){
+   ref.set({
+    balance:0,
+    totalEarn:0,
+    adsToday:0,
+    referrals:0,
+    createdAt:Date.now()
+   });
+  }
+ });
+
+ ref.on("value",snap=>{
+  currentData=snap.val()||currentData;
+  updateUI(currentData);
+ });
+
+ document.getElementById("refLink").value=
+ "https://t.me/BD_Earn_Money_Official?start="+uid;
+}
+
+auth.onAuthStateChanged(firebaseUser=>{
+ if(firebaseUser){
+  if(!uid) uid=firebaseUser.uid;
+  startUserData();
+ }
+});
+
+function loadUser(){
+ if(user){
+  // Telegram user identity must be verified by a trusted backend.
+  // Do not trust the Telegram ID directly from the browser.
+  auth.signInAnonymously().catch(console.error);
+ }else{
+  auth.signInAnonymously().catch(console.error);
+ }
+}
+
+loadUser();
+
+// AD DISPLAY
+function watchAd(){
+ if((currentData.adsToday||0)>=50){
+  alert("আজকের ৫০টি বিজ্ঞাপনের সীমা শেষ!");
+  return;
+ }
+
+ if(typeof window.show_12479100!=="function"){
+  alert("বিজ্ঞাপন এখন চালু করা যাচ্ছে না। পরে চেষ্টা করুন।");
+  return;
+ }
+
+ Promise.resolve(window.show_12479100()).then(()=>{
+  alert("বিজ্ঞাপনের অনুরোধ পাঠানো হয়েছে। রিওয়ার্ড সার্ভার থেকে যাচাই না হওয়া পর্যন্ত যোগ হবে না।");
+ }).catch(()=>{
+  alert("বিজ্ঞাপন চালু হয়নি। আবার চেষ্টা করুন।");
+ });
+}
+
+// WITHDRAW
+function withdraw(){
+ const method=document.getElementById("method").value;
+ const phone=document.getElementById("phone").value.trim();
+ const amount=Number(document.getElementById("amount").value);
+
+ const minimum=method==="bKash"?200:100;
+
+ if(!/^01[3-9]\d{8}$/.test(phone)){
+  alert("সঠিক বাংলাদেশি মোবাইল নম্বর দিন।");
+  return;
+ }
+
+ if(!Number.isFinite(amount)||amount<minimum){
+  alert("সর্বনিম্ন Withdraw: ৳"+minimum);
+  return;
+ }
+
+ if(amount>(currentData.balance||0)){
+  alert("আপনার পর্যাপ্ত ব্যালেন্স নেই।");
+  return;
+ }
+
+ alert("Withdraw Request-এর নিরাপদ সার্ভার ব্যবস্থা এখনো সংযুক্ত করা হয়নি।");
+}
+
+// REFERRAL COPY
+function copyReferral(){
+ const link=document.getElementById("refLink").value;
+
+ if(navigator.clipboard){
+  navigator.clipboard.writeText(link).then(()=>{
+   alert("Referral link copied!");
+  }).catch(()=>alert("লিংক কপি করা যায়নি।"));
+ }else{
+  alert("লিংক কপি করা যাচ্ছে না।");
+ }
+}
+</script>
+
+</body>
+</html>

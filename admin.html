@@ -1,0 +1,278 @@
+
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BD Earn $ - Admin Panel</title>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+ background:#090909;color:white;
+ font-family:Arial,sans-serif;
+ padding:18px;padding-bottom:40px;
+}
+.container{max-width:650px;margin:auto}
+.card{
+ background:#151515;border:1px solid #393939;
+ border-radius:15px;padding:18px;margin-bottom:16px;
+}
+.logo{
+ text-align:center;color:#eac65e;
+ font-size:25px;font-weight:bold;margin:15px 0 25px;
+}
+h2,h3{color:#eac65e;margin-bottom:15px}
+input,textarea,select{
+ width:100%;padding:13px;margin:8px 0 14px;
+ background:#101010;color:white;
+ border:1px solid #444;border-radius:9px;
+}
+textarea{min-height:100px;resize:vertical}
+button{
+ width:100%;padding:13px;border:0;
+ border-radius:9px;font-weight:bold;cursor:pointer;
+ margin-top:6px;
+}
+.gold{
+ background:linear-gradient(135deg,#f5d77b,#b58a29);
+ color:#171000;
+}
+.dark{background:#292929;color:white}
+.green{background:#176b3b;color:white}
+.red{background:#8b2424;color:white}
+.stat{
+ background:#202020;padding:15px;
+ border-radius:10px;margin:8px 0;
+}
+.stat strong{
+ display:block;color:#eac65e;
+ font-size:23px;margin-top:7px;
+}
+.hidden{display:none}
+.muted{color:#999;font-size:12px}
+.request{
+ background:#202020;border:1px solid #444;
+ padding:14px;border-radius:12px;margin:12px 0;
+}
+.request p{margin:7px 0;font-size:14px}
+.status{color:#eac65e;font-weight:bold}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<div class="logo">BD EARN $<div class="muted">ADMIN CONTROL PANEL</div></div>
+
+<!-- LOGIN -->
+<div id="loginBox" class="card">
+ <h2>Admin Login</h2>
+ <p class="muted">অ্যাডমিন প্যানেলে প্রবেশ করতে পাসওয়ার্ড দিন।</p>
+
+ <input type="password" id="password" placeholder="Enter Admin Password">
+ <button class="gold" onclick="login()">LOGIN</button>
+ <p id="loginError" style="color:#ff5555;margin-top:12px"></p>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboard" class="hidden">
+
+ <div class="card">
+  <h2>Admin Dashboard</h2>
+  <p class="muted">BD Earn $ Management</p>
+  <button class="dark" onclick="logout()">LOGOUT</button>
+ </div>
+
+ <div class="card">
+  <h3>Statistics</h3>
+  <div class="stat">Total Users<strong id="totalUsers">0</strong></div>
+  <div class="stat">Total User Balance<strong>৳<span id="totalBalance">0.00</span></strong></div>
+  <div class="stat">Total Withdraw Requests<strong id="totalRequests">0</strong></div>
+ </div>
+
+ <!-- REFERRAL -->
+ <div class="card">
+  <h3>Referral Settings</h3>
+  <label>Referral Link</label>
+  <input id="referralInput" placeholder="Enter referral link">
+  <button class="gold" onclick="saveReferral()">SAVE REFERRAL LINK</button>
+ </div>
+
+ <!-- MESSAGE -->
+ <div class="card">
+  <h3>Send Special Message</h3>
+  <label>User ID</label>
+  <input id="messageUser" placeholder="Enter User ID">
+
+  <label>Message</label>
+  <textarea id="messageText" placeholder="Write your message"></textarea>
+
+  <button class="gold" onclick="sendMessage()">SEND MESSAGE</button>
+ </div>
+
+ <!-- WITHDRAW -->
+ <div class="card">
+  <h3>Withdraw Requests</h3>
+  <div id="withdrawList">
+   <p class="muted">Loading requests...</p>
+  </div>
+ </div>
+
+</div>
+</div>
+
+<script>
+// FIREBASE CONFIG
+const firebaseConfig = {
+ apiKey:"AIzaSyCq3xU8Bz8reBRwaVPYtPxnFvV6TpGhDrU",
+ authDomain:"bd-earn-money-501df.firebaseapp.com",
+ databaseURL:"https://bd-earn-money-501df-default-rtdb.firebaseio.com",
+ projectId:"bd-earn-money-501df",
+ storageBucket:"bd-earn-money-501df.firebasestorage.app",
+ messagingSenderId:"447329867803",
+ appId:"1:447329867803:web:07f51dfbc8066755e380be"
+};
+
+firebase.initializeApp(firebaseConfig);
+
+const auth=firebase.auth();
+const db=firebase.database();
+
+let adminLoggedIn=false;
+
+// DEMO LOGIN ONLY.
+// Production login must be verified by a trusted server.
+const ADMIN_PASSWORD="admin123";
+
+function login(){
+ const pass=document.getElementById("password").value;
+
+ if(pass===ADMIN_PASSWORD){
+  adminLoggedIn=true;
+  document.getElementById("loginBox").classList.add("hidden");
+  document.getElementById("dashboard").classList.remove("hidden");
+  loadDashboard();
+ }else{
+  document.getElementById("loginError").textContent="ভুল পাসওয়ার্ড!";
+ }
+}
+
+function logout(){
+ adminLoggedIn=false;
+ document.getElementById("dashboard").classList.add("hidden");
+ document.getElementById("loginBox").classList.remove("hidden");
+ document.getElementById("password").value="";
+}
+
+// DASHBOARD DATA
+function loadDashboard(){
+ if(!adminLoggedIn)return;
+
+ db.ref("users").once("value").then(snapshot=>{
+  const users=snapshot.val()||{};
+  const ids=Object.keys(users);
+
+  let balance=0;
+  ids.forEach(id=>{
+   balance+=Number(users[id].balance||0);
+  });
+
+  document.getElementById("totalUsers").textContent=ids.length;
+  document.getElementById("totalBalance").textContent=balance.toFixed(2);
+ });
+
+ db.ref("withdrawals").once("value").then(snapshot=>{
+  const requests=snapshot.val()||{};
+  document.getElementById("totalRequests").textContent=
+   Object.keys(requests).length;
+  showWithdrawals(requests);
+ });
+
+ db.ref("settings/referralLink").once("value").then(snapshot=>{
+  document.getElementById("referralInput").value=snapshot.val()||"";
+ });
+}
+
+// REFERRAL LINK
+function saveReferral(){
+ if(!adminLoggedIn)return;
+
+ const link=document.getElementById("referralInput").value.trim();
+
+ if(!link){
+  alert("Referral link লিখুন।");
+  return;
+ }
+
+ alert("Referral Link সংরক্ষণ করতে সার্ভার-সাইড Admin অনুমতি প্রয়োজন।");
+}
+
+// USER MESSAGE
+function sendMessage(){
+ if(!adminLoggedIn)return;
+
+ const uid=document.getElementById("messageUser").value.trim();
+ const message=document.getElementById("messageText").value.trim();
+
+ if(!uid||!message){
+  alert("User ID এবং Message লিখুন।");
+  return;
+ }
+
+ alert("মেসেজ পাঠানোর জন্য নিরাপদ Admin সার্ভার সংযুক্ত করতে হবে।");
+}
+
+// WITHDRAW REQUESTS
+function showWithdrawals(requests){
+ const box=document.getElementById("withdrawList");
+ box.innerHTML="";
+
+ const ids=Object.keys(requests);
+
+ if(ids.length===0){
+  box.innerHTML='<p class="muted">কোনো Withdraw Request নেই।</p>';
+  return;
+ }
+
+ ids.forEach(id=>{
+  const r=requests[id]||{};
+
+  const div=document.createElement("div");
+  div.className="request";
+
+  function addLine(label,value){
+   const p=document.createElement("p");
+   p.textContent=label+": "+String(value??"");
+   div.appendChild(p);
+  }
+
+  addLine("Request ID",id);
+  addLine("User ID",r.uid||r.userId||"Unknown");
+  addLine("Name",r.name||"Unknown");
+  addLine("Phone",r.phone||"Not provided");
+  addLine("Method",r.method||"Unknown");
+  addLine("Amount","৳"+(r.amount||0));
+  addLine("Status",r.status||"Pending");
+
+  const note=document.createElement("p");
+  note.className="muted";
+  note.textContent="Approve/Reject চালুর জন্য নিরাপদ সার্ভার অনুমোদন প্রয়োজন।";
+  div.appendChild(note);
+
+  box.appendChild(div);
+ });
+}
+
+// INITIAL AUTH
+auth.signInAnonymously().catch(error=>{
+ console.error("Firebase login:",error);
+});
+</script>
+
+</body>
+</html>
